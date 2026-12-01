@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dossier Interactivo — Redes Informáticas</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografías futuristas y limpias: Orbitron + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #040914;
+      font-family: 'Inter', sans-serif;
+      color: #F8FAFC;
+      overflow: hidden;
+    }
+
+    .font-orbitron {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.12em;
+    }
+
+    /* Contenedor 16:9 responsive centrado */
+    .stage-wrapper {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      background: radial-gradient(circle at 50% 50%, #09172E 0%, #030711 100%);
+    }
+
+    .aspect-16-9 {
+      position: relative;
+      width: 100%;
+      max-width: min(100vw - 16px, calc((100vh - 16px) * (16 / 9)));
+      aspect-ratio: 16 / 9;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow:
+        0 0 45px rgba(0, 229, 255, 0.14),
+        0 20px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Animaciones SVG para los nodos interactivos */
+    .interactive-node {
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .interactive-node .node-ring {
+      transition: stroke-width 0.22s ease, fill 0.22s ease, filter 0.22s ease;
+    }
+
+    .interactive-node:hover {
+      transform: scale(1.085);
+    }
+
+    .node-cyan:hover .node-ring {
+      fill: #0C2545;
+      stroke-width: 4.5;
+      filter: url(#glow-cyan-strong);
+    }
+
+    .node-green:hover .node-ring {
+      fill: #0B2A38;
+      stroke-width: 4.5;
+      filter: url(#glow-green-strong);
+    }
+
+    .node-pink:hover .node-ring {
+      fill: #3B1330;
+      stroke-width: 4.5;
+      filter: url(#glow-pink-strong);
+    }
+
+    /* Orbe central REDES */
+    .central-orb-group {
+      cursor: pointer;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    /* Orbe central REDES (puramente decorativo, no interactivo) */
+    .central-orb-group {
+      pointer-events: none;
+    }
+
+    @keyframes spinOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .orbit-spinner {
+      transform-origin: 575px 345px;
+      animation: spinOrbit 26s linear infinite;
+    }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -28; }
+    }
+
+    .dash-animated {
+      animation: flowDash 2.2s linear infinite;
+    }
+
+    /* Animaciones del Modal */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes scaleUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .modal-overlay {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    .modal-card {
+      animation: scaleUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      background: rgba(8, 19, 38, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    /* Scrollbar limpio en el modal */
+    .modal-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .modal-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 30, 56, 0.5);
+      border-radius: 9999px;
+    }
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .modal-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.8);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="stage-wrapper">
+    <div class="aspect-16-9">
+
+      <!-- BOTÓN DISCRETO ESQUINA SUPERIOR DERECHA: COPIAR PARA GENIALLY -->
+      <div class="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-300 bg-[#08162C]/85 border border-cyan-500/30 px-2.5 py-1 rounded-full backdrop-blur-md">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#00E5FF]"></span>
+          <span id="explored-counter">0/15 explorados</span>
+        </span>
+        <button
+          type="button"
+          onclick="copyForGenially()"
+          title="Copia el código HTML listo para Genially > Insertar > Otros"
+          class="bg-[#091A34]/90 hover:bg-[#112B52] text-cyan-200 hover:text-white border border-cyan-400/40 hover:border-cyan-300 text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-md transition-all flex items-center gap-1.5 cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5 text-[#00E5FF]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copiar para Genially</span>
+        </button>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- LIENZO SVG MAESTRO 1280x720 (COORDENADAS EXACTAS)                  -->
+      <!-- =================================================================== -->
+      <svg
+        id="conceptual-map-svg"
+        viewBox="0 0 1280 720"
+        preserveAspectRatio="xMidYMid meet"
+        class="w-full h-full block select-none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <!-- Fondo radial oscuro -->
+          <radialGradient id="bg-radial" cx="50%" cy="49%" r="65%">
+            <stop offset="0%" stop-color="#0D2142" />
+            <stop offset="55%" stop-color="#071329" />
+            <stop offset="100%" stop-color="#050B18" />
+          </radialGradient>
+
+          <!-- Patrón de cuadrícula tecnológica sutil -->
+          <pattern id="tech-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132B52" stroke-width="0.7" opacity="0.45" />
+          </pattern>
+
+          <!-- Degradado del marco exterior -->
+          <linearGradient id="frame-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.45" />
+            <stop offset="50%" stop-color="#2563EB" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="#34D399" stop-opacity="0.45" />
+          </linearGradient>
+
+          <!-- Degradado del orbe central REDES -->
+          <linearGradient id="central-orb-grad" x1="15%" y1="15%" x2="85%" y2="85%">
+            <stop offset="0%" stop-color="#38BDF8" />
+            <stop offset="48%" stop-color="#4F46E5" />
+            <stop offset="100%" stop-color="#EC4899" />
+          </linearGradient>
+
+          <!-- Filtros de resplandor neón -->
+          <filter id="glow-cyan" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="glow-cyan-strong" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="7.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="glow-green" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="glow-green-strong" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="7.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="glow-pink" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="glow-pink-strong" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="7.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="glow-central" x="-45%" y="-45%" width="190%" height="190%">
+            <feGaussianBlur stdDeviation="8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <!-- Marcadores de flecha sutiles por categoría -->
+          <marker id="arrow-cyan" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#00E5FF" />
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34D399" />
+          </marker>
+          <marker id="arrow-pink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#EC4899" />
+          </marker>
+        </defs>
+
+        <!-- =============================================================== -->
+        <!-- 1. FONDO, CUADRÍCULA TECNOLÓGICA Y MARCO EXTERIOR REDONDEADO    -->
+        <!-- =============================================================== -->
+        <rect x="0" y="0" width="1280" height="720" fill="url(#bg-radial)" />
+        <rect x="0" y="0" width="1280" height="720" fill="url(#tech-grid)" />
+        <rect
+          x="16"
+          y="16"
+          width="1248"
+          height="688"
+          rx="20"
+          fill="none"
+          stroke="url(#frame-stroke)"
+          stroke-width="2"
+        />
+
+        <!-- =============================================================== -->
+        <!-- 2. TÍTULOS DE APARTADOS (TIPOS DE REDES, DISPOSITIVOS, CLAVE)   -->
+        <!-- =============================================================== -->
+        <text
+          x="235"
+          y="82"
+          text-anchor="middle"
+          fill="#F8FAFC"
+          font-size="16"
+          font-weight="700"
+          class="font-orbitron"
+        >
+          TIPOS DE REDES
+        </text>
+
+        <text
+          x="975"
+          y="82"
+          text-anchor="middle"
+          fill="#F8FAFC"
+          font-size="16"
+          font-weight="700"
+          class="font-orbitron"
+        >
+          DISPOSITIVOS DE RED
+        </text>
+
+        <!-- Etiqueta CONCEPTOS CLAVE -->
+        <g>
+          <rect
+            x="469"
+            y="479"
+            width="212"
+            height="32"
+            rx="8"
+            fill="#0A192F"
+            stroke="#F43F5E"
+            stroke-opacity="0.45"
+            stroke-width="1.4"
+          />
+          <text
+            x="575"
+            y="500"
+            text-anchor="middle"
+            fill="#F8FAFC"
+            font-size="13.5"
+            font-weight="700"
+            class="font-orbitron"
+          >
+            CONCEPTOS CLAVE
+          </text>
+        </g>
+
+        <!-- =============================================================== -->
+        <!-- 3. TODAS LAS LÍNEAS DISCONTINUAS Y FLECHAS NEÓN                 -->
+        <!-- =============================================================== -->
+
+        <!-- 3A. RAMA IZQUIERDA: TIPOS DE REDES (CIAN #00E5FF) -->
+        <g fill="none" stroke="#00E5FF" stroke-width="2.8" stroke-dasharray="9 7" stroke-linecap="round" filter="url(#glow-cyan)">
+          <!-- Curva desde borde izquierdo de REDES (509, 330) hacia borde derecho de LAN (355, 215) -->
+          <path d="M 509 330 C 445 312, 415 232, 357 218" marker-end="url(#arrow-cyan)" class="dash-animated" />
+          <!-- Curva suave desde borde izquierdo de REDES (509, 360) hacia borde derecho de WAN (415, 410) -->
+          <path d="M 509 360 C 472 375, 448 398, 417 406" marker-end="url(#arrow-cyan)" class="dash-animated" />
+          <!-- Línea horizontal entre LAN (255, 215) y PAN (185, 215) -->
+          <line x1="255" y1="215" x2="187" y2="215" marker-end="url(#arrow-cyan)" />
+          <!-- Línea diagonal entre LAN (281, 257) y MAN (219, 368) -->
+          <line x1="281" y1="257" x2="220" y2="366" marker-end="url(#arrow-cyan)" />
+          <!-- Línea horizontal entre WAN (315, 410) y MAN (245, 410) -->
+          <line x1="315" y1="410" x2="247" y2="410" marker-end="url(#arrow-cyan)" />
+        </g>
+
+        <!-- 3B. RAMA DERECHA: DISPOSITIVOS DE RED (VERDE NEÓN #34D399) -->
+        <g fill="none" stroke="#34D399" stroke-width="2.8" stroke-dasharray="9 7" stroke-linecap="round" filter="url(#glow-green)">
+          <!-- Curva amplia desde borde derecho de REDES (640, 326) hacia borde izquierdo de Hub (737, 215) -->
+          <path d="M 640 326 C 685 292, 678 228, 735 218" marker-end="url(#arrow-green)" class="dash-animated" />
+          <!-- Curva amplia desde borde derecho de REDES (640, 362) hacia borde izquierdo de Gateway (737, 410) -->
+          <path d="M 640 362 C 678 380, 695 404, 735 409" marker-end="url(#arrow-green)" class="dash-animated" />
+
+          <!-- Fila superior: Hub -> Switch -> Router -> Bridge -->
+          <line x1="833" y1="215" x2="862" y2="215" marker-end="url(#arrow-green)" />
+          <line x1="960" y1="215" x2="989" y2="215" marker-end="url(#arrow-green)" />
+          <line x1="1087" y1="215" x2="1116" y2="215" marker-end="url(#arrow-green)" />
+
+          <!-- Fila inferior: Gateway -> Módem -> Repetidor -> Punto de acceso -->
+          <line x1="833" y1="410" x2="862" y2="410" marker-end="url(#arrow-green)" />
+          <line x1="960" y1="410" x2="989" y2="410" marker-end="url(#arrow-green)" />
+          <line x1="1087" y1="410" x2="1116" y2="410" marker-end="url(#arrow-green)" />
+        </g>
+
+        <!-- 3C. RAMA INFERIOR: CONCEPTOS CLAVE (ROSA NEÓN #F43F5E) -->
+        <g fill="none" stroke="#F43F5E" stroke-width="2.8" stroke-dasharray="8 6" stroke-linecap="round" filter="url(#glow-pink)">
+          <!-- Línea vertical desde la base de REDES (575, 412) hasta CONCEPTOS CLAVE (575, 476) -->
+          <line x1="575" y1="412" x2="575" y2="475" marker-end="url(#arrow-pink)" class="dash-animated" />
+
+          <!-- Ramificación izquierda hacia Qué es (420, 549) -->
+          <path d="M 555 513 C 492 520, 442 528, 423 547" marker-end="url(#arrow-pink)" class="dash-animated" />
+          <!-- Ramificación central vertical hacia Funcionamiento (TCP/IP) (575, 549) -->
+          <line x1="575" y1="513" x2="575" y2="547" marker-end="url(#arrow-pink)" class="dash-animated" />
+          <!-- Ramificación derecha hacia Funciones (730, 549) -->
+          <path d="M 595 513 C 658 520, 708 528, 727 547" marker-end="url(#arrow-pink)" class="dash-animated" />
+        </g>
+
+        <!-- =============================================================== -->
+        <!-- 4. ORBE CENTRAL: REDES (x=575, y=345) - SOLO DECORATIVO         -->
+        <!-- =============================================================== -->
+        <g class="central-orb-group">
+          <!-- Anillo discontinuo exterior giratorio -->
+          <circle
+            cx="575"
+            cy="345"
+            r="81"
+            fill="none"
+            stroke="#818CF8"
+            stroke-width="2"
+            stroke-dasharray="5 7"
+            opacity="0.75"
+            class="orbit-spinner"
+          />
+          <!-- Halo interior -->
+          <circle
+            cx="575"
+            cy="345"
+            r="65"
+            fill="url(#central-orb-grad)"
+            stroke="#93C5FD"
+            stroke-width="2"
+            filter="url(#glow-central)"
+          />
+          <!-- Texto REDES -->
+          <text
+            x="575"
+            y="352"
+            text-anchor="middle"
+            fill="#FFFFFF"
+            font-size="21"
+            font-weight="800"
+            class="font-orbitron"
+          >
+            REDES
+          </text>
+        </g>
+
+        <!-- =============================================================== -->
+        <!-- 5. LOS 15 CÍRCULOS INTERACTIVOS EN SUS COORDENADAS EXACTAS      -->
+        <!-- =============================================================== -->
+
+        <!-- ==================== BLOQUE 1: TIPOS DE REDES ==================== -->
+
+        <!-- 1. PAN (x=135, y=215) -->
+        <g class="interactive-node node-cyan" style="transform-origin: 135px 215px;" onclick="openModal('pan')">
+          <circle cx="135" cy="215" r="46" fill="#08172E" stroke="#00E5FF" stroke-width="3.2" filter="url(#glow-cyan)" class="node-ring" />
+          <!-- Icono Smartphone / Dispositivo personal -->
+          <g transform="translate(119, 197)">
+            <rect x="7" y="2" width="18" height="32" rx="3.5" fill="#3B82F6" stroke="#93C5FD" stroke-width="1.5" />
+            <rect x="9.5" y="6" width="13" height="22" rx="1" fill="#1E1B4B" />
+            <rect x="11.5" y="8.5" width="3.5" height="3.5" rx="0.7" fill="#38BDF8" />
+            <rect x="17" y="8.5" width="3.5" height="3.5" rx="0.7" fill="#F472B6" />
+            <rect x="11.5" y="14" width="3.5" height="3.5" rx="0.7" fill="#34D399" />
+            <rect x="17" y="14" width="3.5" height="3.5" rx="0.7" fill="#FBBF24" />
+            <circle cx="16" cy="30.8" r="1.4" fill="#E0F2FE" />
+          </g>
+          <text x="135" y="283" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="700" class="font-orbitron">PAN</text>
+        </g>
+
+        <!-- 2. LAN (x=305, y=215) -->
+        <g class="interactive-node node-cyan" style="transform-origin: 305px 215px;" onclick="openModal('lan')">
+          <circle cx="305" cy="215" r="46" fill="#08172E" stroke="#00E5FF" stroke-width="3.2" filter="url(#glow-cyan)" class="node-ring" />
+          <!-- Icono Edificio / Escuela -->
+          <g transform="translate(287, 196)">
+            <path d="M4 31H32" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" />
+            <rect x="7" y="15" width="22" height="16" fill="#FDE68A" stroke="#F59E0B" stroke-width="1.2" />
+            <path d="M4 15L18 6L32 15H4Z" fill="#EF4444" />
+            <rect x="14.5" y="21" width="7" height="10" rx="1" fill="#78350F" />
+            <circle cx="18" cy="11.5" r="2" fill="#FEF3C7" />
+            <rect x="9.5" y="18.5" width="3" height="3.5" fill="#38BDF8" />
+            <rect x="23.5" y="18.5" width="3" height="3.5" fill="#38BDF8" />
+          </g>
+          <text x="305" y="283" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="700" class="font-orbitron">LAN</text>
+        </g>
+
+        <!-- 3. MAN (x=195, y=410) -->
+        <g class="interactive-node node-cyan" style="transform-origin: 195px 410px;" onclick="openModal('man')">
+          <circle cx="195" cy="410" r="46" fill="#08172E" stroke="#00E5FF" stroke-width="3.2" filter="url(#glow-cyan)" class="node-ring" />
+          <!-- Icono Edificios de ciudad -->
+          <g transform="translate(177, 391)">
+            <rect x="4" y="13" width="9" height="18" rx="1" fill="#3B82F6" />
+            <rect x="12" y="7" width="11" height="24" rx="1" fill="#60A5FA" />
+            <rect x="22" y="15" width="9" height="16" rx="1" fill="#2563EB" />
+            <rect x="6.5" y="16" width="2" height="2.4" fill="#FEF08A" />
+            <rect x="9.5" y="16" width="2" height="2.4" fill="#FEF08A" />
+            <rect x="6.5" y="21" width="2" height="2.4" fill="#FEF08A" />
+            <rect x="15" y="11" width="2.2" height="2.5" fill="#FEF08A" />
+            <rect x="18.5" y="11" width="2.2" height="2.5" fill="#FEF08A" />
+            <rect x="15" y="16" width="2.2" height="2.5" fill="#FEF08A" />
+            <rect x="18.5" y="16" width="2.2" height="2.5" fill="#FEF08A" />
+            <rect x="25.5" y="19" width="2.2" height="2.5" fill="#FEF08A" />
+          </g>
+          <text x="195" y="478" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="700" class="font-orbitron">MAN</text>
+        </g>
+
+        <!-- 4. WAN (x=365, y=410) -->
+        <g class="interactive-node node-cyan" style="transform-origin: 365px 410px;" onclick="openModal('wan')">
+          <circle cx="365" cy="410" r="46" fill="#08172E" stroke="#00E5FF" stroke-width="3.2" filter="url(#glow-cyan)" class="node-ring" />
+          <!-- Icono Globo terráqueo -->
+          <g transform="translate(347, 392)">
+            <circle cx="18" cy="18" r="13" fill="#2563EB" />
+            <path d="M12 10C14.5 8.8 18 9.5 19.2 12C20.4 14.5 16.8 15.8 17.5 18.8C18.2 21.8 14.5 24.2 12 22.4C9.5 20.6 9 14.5 12 10Z" fill="#34D399" />
+            <path d="M22.2 14.5C24.8 13.8 27.8 15.8 27.2 19.5C26.5 23.2 22.8 25 21 22.5C19.2 20 19.8 15.2 22.2 14.5Z" fill="#10B981" />
+            <circle cx="18" cy="18" r="13" fill="none" stroke="#7DD3FC" stroke-width="1.3" />
+          </g>
+          <text x="365" y="478" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="700" class="font-orbitron">WAN</text>
+        </g>
+
+        <!-- ================= BLOQUE 2: DISPOSITIVOS DE RED ================= -->
+
+        <!-- 5. Hub (x=785, y=215) -->
+        <g class="interactive-node node-green" style="transform-origin: 785px 215px;" onclick="openModal('hub')">
+          <circle cx="785" cy="215" r="44" fill="#08172E" stroke="#34D399" stroke-width="3.2" filter="url(#glow-green)" class="node-ring" />
+          <!-- Icono Conector / Enchufe -->
+          <g transform="translate(768, 197)">
+            <path d="M13 5V11M21 5V11" stroke="#FBBF24" stroke-width="2.6" stroke-linecap="round" />
+            <rect x="10" y="11" width="14" height="9" rx="2.5" fill="#6366F1" />
+            <rect x="14.5" y="20" width="5" height="3.5" fill="#4F46E5" />
+            <path d="M17 23.5V31" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round" />
+          </g>
+          <text x="785" y="279" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Hub</text>
+        </g>
+
+        <!-- 6. Switch (x=912, y=215) -->
+        <g class="interactive-node node-green" style="transform-origin: 912px 215px;" onclick="openModal('switch')">
+          <circle cx="912" cy="215" r="44" fill="#08172E" stroke="#34D399" stroke-width="3.2" filter="url(#glow-green)" class="node-ring" />
+          <!-- Icono Flechas cruzadas -->
+          <g transform="translate(895, 198)">
+            <rect x="4" y="4" width="26" height="26" rx="5" fill="#3B82F6" />
+            <path d="M9 12H14L20 22H25M25 12H20L14 22H9" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M22.5 9.5L25.5 12L22.5 14.5M22.5 19.5L25.5 22L22.5 24.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          <text x="912" y="279" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Switch</text>
+        </g>
+
+        <!-- 7. Router (x=1039, y=215) -->
+        <g class="interactive-node node-green" style="transform-origin: 1039px 215px;" onclick="openModal('router')">
+          <circle cx="1039" cy="215" r="44" fill="#08172E" stroke="#34D399" stroke-width="3.2" filter="url(#glow-green)" class="node-ring" />
+          <!-- Icono Barras de señal / Router -->
+          <g transform="translate(1022, 198)">
+            <rect x="4" y="4" width="26" height="26" rx="5" fill="#3B82F6" />
+            <rect x="9" y="20" width="3" height="5" rx="0.8" fill="#FFFFFF" />
+            <rect x="13.5" y="16.5" width="3" height="8.5" rx="0.8" fill="#FFFFFF" />
+            <rect x="18" y="13" width="3" height="12" rx="0.8" fill="#FFFFFF" />
+            <rect x="22.5" y="9" width="3" height="16" rx="0.8" fill="#93C5FD" />
+          </g>
+          <text x="1039" y="279" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Router</text>
+        </g>
+
+        <!-- 8. Bridge (x=1166, y=215) -->
+        <g class="interactive-node node-green" style="transform-origin: 1166px 215px;" onclick="openModal('bridge')">
+          <circle cx="1166" cy="215" r="44" fill="#08172E" stroke="#34D399" stroke-width="3.2" filter="url(#glow-green)" class="node-ring" />
+          <!-- Icono Puente -->
+          <g transform="translate(1149, 198)">
+            <rect x="4" y="4" width="26" height="26" rx="5" fill="#1E293B" />
+            <path d="M6 21.5H28" stroke="#F87171" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M11 10.5V25M23 10.5V25" stroke="#EF4444" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M6 16.5Q11 10.5 17 16.5Q23 10.5 28 16.5" stroke="#FCA5A5" stroke-width="1.6" fill="none" />
+            <path d="M6 25.5H28" stroke="#38BDF8" stroke-width="2.2" />
+          </g>
+          <text x="1166" y="279" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Bridge</text>
+        </g>
+
+        <!-- 9. Gateway (x=785, y=410) -->
+        <g class="interactive-node node-green" style="transform-origin: 785px 410px;" onclick="openModal('gateway')">
+          <circle cx="785" cy="410" r="44" fill="#08172E" stroke="#34D399" stroke-width="3.2" filter="url(#glow-green)" class="node-ring" />
+          <!-- Icono Puerta -->
+          <g transform="translate(768, 392)">
+            <rect x="10" y="5" width="14" height="25" rx="1.8" fill="#B45309" stroke="#F59E0B" stroke-width="1.3" />
+            <rect x="12.5" y="8" width="9" height="7" rx="0.8" fill="#92400E" />
+            <rect x="12.5" y="19" width="9" height="7" rx="0.8" fill="#92400E" />
+            <circle cx="21" cy="17.5" r="1.3" fill="#FDE047" />
+          </g>
+          <text x="785" y="474" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Gateway</text>
+        </g>
+
+        <!-- 10. Módem (x=912, y=410) -->
+        <g class="interactive-node node-green" style="transform-origin: 912px 410px;" onclick="openModal('modem')">
+          <circle cx="912" cy="410" r="44" fill="#08172E" stroke="#34D399" stroke-width="3.2" filter="url(#glow-green)" class="node-ring" />
+          <!-- Icono Teléfono / Módem -->
+          <g transform="translate(895, 393)">
+            <path d="M10.5 7.5C11.7 6.3 13.5 6.8 14.5 8.2L16 10.5C16.6 11.4 16.4 12.6 15.6 13.3L14.3 14.4C15.6 16.8 17.5 18.7 19.9 20L21 18.7C21.7 17.9 22.9 17.7 23.8 18.3L26.1 19.8C27.5 20.8 28 22.6 26.8 23.8L25.2 25.4C23.3 27.3 18.9 26.5 13.8 21.4C8.7 16.3 7.9 11.9 9.8 10L10.5 7.5Z" fill="#EC4899" stroke="#F9A8D4" stroke-width="1" />
+          </g>
+          <text x="912" y="474" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Módem</text>
+        </g>
+
+        <!-- 11. Repetidor (x=1039, y=410) -->
+        <g class="interactive-node node-green" style="transform-origin: 1039px 410px;" onclick="openModal('repetidor')">
+          <circle cx="1039" cy="410" r="44" fill="#08172E" stroke="#34D399" stroke-width="3.2" filter="url(#glow-green)" class="node-ring" />
+          <!-- Icono Ciclo / Repetición -->
+          <g transform="translate(1022, 393)">
+            <rect x="4" y="4" width="26" height="26" rx="5" fill="#3B82F6" />
+            <path d="M10 14.5V13C10 11.6 11.1 10.5 12.5 10.5H22M22 10.5L19.5 8M22 10.5L19.5 13" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M24 19.5V21C24 22.4 22.9 23.5 21.5 23.5H12M12 23.5L14.5 21M12 23.5L14.5 26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          <text x="1039" y="474" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Repetidor</text>
+        </g>
+
+        <!-- 12. Punto de acceso (x=1166, y=410) -->
+        <g class="interactive-node node-green" style="transform-origin: 1166px 410px;" onclick="openModal('punto_acceso')">
+          <circle cx="1166" cy="410" r="44" fill="#08172E" stroke="#34D399" stroke-width="3.2" filter="url(#glow-green)" class="node-ring" />
+          <!-- Icono Antena parabólica / AP -->
+          <g transform="translate(1149, 393)">
+            <path d="M10 21C14 25 20 25 24 21L21 10C15 10 10 15 10 21Z" fill="#94A3B8" />
+            <path d="M17.5 15L22.5 10" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" />
+            <circle cx="23" cy="9.5" r="1.8" fill="#38BDF8" />
+            <path d="M14 23.5L11.5 28.5H19.5L17 23.5" fill="#64748B" />
+          </g>
+          <text x="1166" y="473" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="600">Punto de</text>
+          <text x="1166" y="489" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="600">acceso</text>
+        </g>
+
+        <!-- ==================== BLOQUE 3: CONCEPTOS CLAVE ==================== -->
+
+        <!-- 13. Qué es (x=420, y=600) -->
+        <g class="interactive-node node-pink" style="transform-origin: 420px 600px;" onclick="openModal('que_es')">
+          <circle cx="420" cy="600" r="48" fill="#08172E" stroke="#F43F5E" stroke-width="3.4" filter="url(#glow-pink)" class="node-ring" />
+          <!-- Icono Bombilla amarilla -->
+          <g transform="translate(402, 581)">
+            <path d="M18 5C13 5 9 9 9 14C9 17.2 10.7 20 13.2 21.5V25H22.8V21.5C25.3 20 27 17.2 27 14C27 9 23 5 18 5Z" fill="#FACC15" stroke="#FEF08A" stroke-width="1.3" />
+            <rect x="14.2" y="25.8" width="7.6" height="2.6" rx="1.2" fill="#94A3B8" />
+            <rect x="15.5" y="29.2" width="5" height="2.2" rx="1" fill="#64748B" />
+            <path d="M16 15.5L18 13L20 15.5" stroke="#FEF9C3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          <text x="420" y="670" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Qué es</text>
+        </g>
+
+        <!-- 14. Funcionamiento (TCP/IP) (x=575, y=600) -->
+        <g class="interactive-node node-pink" style="transform-origin: 575px 600px;" onclick="openModal('tcp_ip')">
+          <circle cx="575" cy="600" r="48" fill="#291229" stroke="#F43F5E" stroke-width="3.4" filter="url(#glow-pink)" class="node-ring" />
+          <!-- Icono Engranaje -->
+          <g transform="translate(557, 582)">
+            <path d="M16.2 5H19.8L20.5 8.2C21.5 8.6 22.4 9.1 23.2 9.7L26.3 8.7L28.1 11.9L25.8 14.1C26 15.1 26.2 16.2 26.2 17.3C26.2 18.4 26 19.5 25.8 20.5L28.1 22.7L26.3 25.9L23.2 24.9C22.4 25.5 21.5 26 20.5 26.4L19.8 29.6H16.2L15.5 26.4C14.5 26 13.6 25.5 12.8 24.9L9.7 25.9L7.9 22.7L10.2 20.5C10 19.5 9.8 18.4 9.8 17.3C9.8 16.2 10 15.1 10.2 14.1L7.9 11.9L9.7 8.7L12.8 9.7C13.6 9.1 14.5 8.6 15.5 8.2L16.2 5Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.3" />
+            <circle cx="18" cy="17.3" r="4.2" fill="#1E293B" stroke="#E2E8F0" stroke-width="1.3" />
+          </g>
+          <text x="575" y="668" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="600">Funcionamiento</text>
+          <text x="575" y="685" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="600">(TCP/IP)</text>
+        </g>
+
+        <!-- 15. Funciones (x=730, y=600) -->
+        <g class="interactive-node node-pink" style="transform-origin: 730px 600px;" onclick="openModal('funciones')">
+          <circle cx="730" cy="600" r="48" fill="#08172E" stroke="#F43F5E" stroke-width="3.4" filter="url(#glow-pink)" class="node-ring" />
+          <!-- Icono Diana con dardo -->
+          <g transform="translate(712, 582)">
+            <circle cx="16.5" cy="19.5" r="10" fill="#F43F5E" />
+            <circle cx="16.5" cy="19.5" r="6.5" fill="#FFFFFF" />
+            <circle cx="16.5" cy="19.5" r="3" fill="#F43F5E" />
+            <path d="M16.5 19.5L27.5 8.5" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M24 8.5H27.5V12" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          <text x="730" y="670" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="600">Funciones</text>
+        </g>
+
+      </svg>
+
+      <!-- =================================================================== -->
+      <!-- VENTANA MODAL GLASSMORPHISM OSCURO AL HACER CLIC EN CUALQUIER NODO  -->
+      <!-- =================================================================== -->
+      <div
+        id="dossier-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-[#020617]/75 backdrop-blur-sm modal-overlay"
+        onclick="handleOverlayClick(event)"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div
+          id="modal-card"
+          class="modal-card w-full max-w-xl rounded-3xl border-2 border-[#00E5FF] shadow-[0_0_45px_rgba(0,229,255,0.3)] overflow-hidden flex flex-col max-h-[86vh]"
+        >
+          <!-- Cabecera -->
+          <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-white/[0.03]">
+            <div class="flex items-center gap-2.5">
+              <span
+                id="modal-badge"
+                class="font-orbitron text-[10px] sm:text-[11px] font-bold uppercase px-3 py-1 rounded-full border"
+              >
+                CATEGORÍA
+              </span>
+              <span id="modal-step-label" class="text-xs font-medium text-slate-400">1 / 15</span>
+            </div>
+            <button
+              type="button"
+              onclick="closeModal()"
+              aria-label="Cerrar ventana"
+              class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Contenido -->
+          <div class="p-6 sm:p-7 overflow-y-auto modal-scroll space-y-4">
+            <div class="flex items-center gap-4">
+              <div
+                id="modal-icon-box"
+                class="w-14 h-14 rounded-2xl bg-[#08172E] border-2 flex items-center justify-center shrink-0"
+              ></div>
+              <div>
+                <h2 id="modal-title" class="font-orbitron text-base sm:text-lg font-bold text-white leading-snug">
+                  Título
+                </h2>
+                <p id="modal-subtitle" class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                  Subtítulo
+                </p>
+              </div>
+            </div>
+
+            <div
+              id="modal-content"
+              class="text-sm sm:text-[15px] text-slate-200 leading-relaxed space-y-3 pt-3 border-t border-white/10"
+            ></div>
+          </div>
+
+          <!-- Pie con navegación Anterior / Siguiente -->
+          <div class="px-6 py-3.5 bg-[#040B17]/85 border-t border-white/10 flex items-center justify-between">
+            <button
+              type="button"
+              onclick="navigateNode(-1)"
+              class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-3 py-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+              <span>Anterior</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="closeModal()"
+              class="font-orbitron text-[11px] font-bold uppercase text-slate-400 hover:text-white px-3 py-1.5 cursor-pointer"
+            >
+              Cerrar (Esc)
+            </button>
+
+            <button
+              type="button"
+              onclick="navigateNode(1)"
+              class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-3 py-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <span>Siguiente</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOAST DE CONFIRMACIÓN AL COPIAR PARA GENIALLY -->
+      <div
+        id="genially-toast"
+        class="fixed bottom-4 right-4 z-50 hidden items-center gap-2.5 bg-[#08172E] text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl border border-[#00E5FF]/60 shadow-[0_0_25px_rgba(0,229,255,0.3)]"
+      >
+        <span class="w-2.5 h-2.5 rounded-full bg-[#34D399] animate-pulse"></span>
+        <span>Código copiado. Pégalo en <strong>Genially &gt; Insertar &gt; Otros</strong></span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- DATOS EXACTOS DEL DOSSIER Y LÓGICA DE INTERACTIVIDAD                -->
+  <!-- =================================================================== -->
+  <script>
+    const DOSSIER_NODES = [
+      // ==================== 1. TIPOS DE REDES (4) ====================
+      {
+        id: 'pan',
+        category: 'TIPOS DE REDES',
+        accent: '#00E5FF',
+        glow: 'rgba(0, 229, 255, 0.34)',
+        title: 'PAN — Red de área personal',
+        subtitle: 'Personal Area Network',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 32 32" fill="none"><rect x="7" y="2" width="18" height="28" rx="3.5" fill="#3B82F6" stroke="#93C5FD" stroke-width="1.5"/><rect x="9.5" y="6" width="13" height="19" rx="1" fill="#1E1B4B"/><rect x="11.5" y="8.5" width="3.5" height="3.5" rx="0.7" fill="#38BDF8"/><rect x="17" y="8.5" width="3.5" height="3.5" rx="0.7" fill="#F472B6"/><rect x="11.5" y="14" width="3.5" height="3.5" rx="0.7" fill="#34D399"/><rect x="17" y="14" width="3.5" height="3.5" rx="0.7" fill="#FBBF24"/></svg>`,
+        content: `
+          <p><strong class="text-white">Red de área personal (PAN):</strong> formada por los dispositivos de una única persona.</p>
+          <div class="p-3.5 rounded-2xl bg-[#00E5FF]/10 border border-[#00E5FF]/30">
+            <p><strong class="text-[#00E5FF]">Variante:</strong> Red inalámbrica de área personal (<strong class="text-white">WPAN</strong>), conexión inalámbrica.</p>
+          </div>
+        `
+      },
+      {
+        id: 'lan',
+        category: 'TIPOS DE REDES',
+        accent: '#00E5FF',
+        glow: 'rgba(0, 229, 255, 0.34)',
+        title: 'LAN — Red de área local',
+        subtitle: 'Local Area Network',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 36 36" fill="none"><path d="M4 31H32" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/><rect x="7" y="15" width="22" height="16" fill="#FDE68A" stroke="#F59E0B" stroke-width="1.2"/><path d="M4 15L18 6L32 15H4Z" fill="#EF4444"/><rect x="14.5" y="21" width="7" height="10" rx="1" fill="#78350F"/><circle cx="18" cy="11.5" r="2" fill="#FEF3C7"/></svg>`,
+        content: `
+          <p><strong class="text-white">Red de área local (LAN):</strong> conexiones de rango de alcance local como dentro de un mismo edificio.</p>
+          <div class="p-3.5 rounded-2xl bg-[#00E5FF]/10 border border-[#00E5FF]/30 space-y-1.5">
+            <p class="text-xs font-bold uppercase tracking-wider text-[#00E5FF]">Variantes:</p>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-200">
+              <li><strong class="text-white">WLAN:</strong> red de área local inalámbrica.</li>
+              <li><strong class="text-white">CAN:</strong> red de área de campus, como dentro de un campus universitario.</li>
+              <li><strong class="text-white">VLAN:</strong> red LAN lógica sobre una red física para incrementar el rendimiento y la seguridad.</li>
+            </ul>
+          </div>
+        `
+      },
+      {
+        id: 'man',
+        category: 'TIPOS DE REDES',
+        accent: '#00E5FF',
+        glow: 'rgba(0, 229, 255, 0.34)',
+        title: 'MAN — Red de área metropolitana',
+        subtitle: 'Metropolitan Area Network',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 36 36" fill="none"><rect x="4" y="13" width="9" height="18" rx="1" fill="#3B82F6"/><rect x="12" y="7" width="11" height="24" rx="1" fill="#60A5FA"/><rect x="22" y="15" width="9" height="16" rx="1" fill="#2563EB"/><rect x="15" y="11" width="2.2" height="2.5" fill="#FEF08A"/><rect x="18.5" y="11" width="2.2" height="2.5" fill="#FEF08A"/></svg>`,
+        content: `
+          <p><strong class="text-white">Red de área metropolitana (MAN):</strong> red de alta velocidad que aporta cobertura en un área geográfica extensa.</p>
+        `
+      },
+      {
+        id: 'wan',
+        category: 'TIPOS DE REDES',
+        accent: '#00E5FF',
+        glow: 'rgba(0, 229, 255, 0.34)',
+        title: 'WAN — Red de área amplia',
+        subtitle: 'Wide Area Network',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="13" fill="#2563EB"/><path d="M12 10C14.5 8.8 18 9.5 19.2 12C20.4 14.5 16.8 15.8 17.5 18.8C18.2 21.8 14.5 24.2 12 22.4C9.5 20.6 9 14.5 12 10Z" fill="#34D399"/><path d="M22.2 14.5C24.8 13.8 27.8 15.8 27.2 19.5C26.5 23.2 22.8 25 21 22.5C19.2 20 19.8 15.2 22.2 14.5Z" fill="#10B981"/><circle cx="18" cy="18" r="13" fill="none" stroke="#7DD3FC" stroke-width="1.3"/></svg>`,
+        content: `
+          <p><strong class="text-white">Red de área amplia (WAN):</strong> da cobertura a un área extensa utilizando <strong class="text-[#00E5FF]">fibra óptica</strong> o <strong class="text-[#00E5FF]">satélites</strong>.</p>
+        `
+      },
+
+      // ================= 2. DISPOSITIVOS DE RED (8) =================
+      {
+        id: 'hub',
+        category: 'DISPOSITIVOS DE RED',
+        accent: '#34D399',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        title: 'Hub',
+        subtitle: 'Concentrador de red',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 34 34" fill="none"><path d="M13 5V11M21 5V11" stroke="#FBBF24" stroke-width="2.6" stroke-linecap="round"/><rect x="10" y="11" width="14" height="9" rx="2.5" fill="#6366F1"/><path d="M17 20V31" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Conectan varios dispositivos de red de computadores.</li>
+            <li>Actúa como repetidor amplificando señales que se deterioran tras viajar largas distancias por cables de conexión.</li>
+            <li><strong class="text-[#34D399]">Tipos:</strong> puerto simple y puerto múltiple.</li>
+          </ul>
+        `
+      },
+      {
+        id: 'switch',
+        category: 'DISPOSITIVOS DE RED',
+        accent: '#34D399',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        title: 'Switch',
+        subtitle: 'Conmutador multipuerto',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 34 34" fill="none"><rect x="4" y="4" width="26" height="26" rx="5" fill="#3B82F6"/><path d="M9 12H14L20 22H25M25 12H20L14 22H9" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Función más inteligente que los Hubs; dispositivo multipuerto que mejora la eficiencia de la red.</li>
+            <li>Mejora eficiencia frente a Hubs o Routers por <strong class="text-[#34D399]">circuito virtual</strong> y mejora la seguridad (difícil de examinar con monitores de red).</li>
+            <li>Combina capacidades de <strong class="text-white">Routers</strong> y <strong class="text-white">Hubs</strong>.</li>
+          </ul>
+        `
+      },
+      {
+        id: 'router',
+        category: 'DISPOSITIVOS DE RED',
+        accent: '#34D399',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        title: 'Router',
+        subtitle: 'Enrutador de paquetes',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 34 34" fill="none"><rect x="4" y="4" width="26" height="26" rx="5" fill="#3B82F6"/><rect x="9" y="20" width="3" height="5" rx="0.8" fill="#FFFFFF"/><rect x="13.5" y="16.5" width="3" height="8.5" rx="0.8" fill="#FFFFFF"/><rect x="18" y="13" width="3" height="12" rx="0.8" fill="#FFFFFF"/><rect x="22.5" y="9" width="3" height="16" rx="0.8" fill="#93C5FD"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Transmiten paquetes a sus destinos trazando una ruta entre redes con distintas topologías.</li>
+            <li>Dispositivos inteligentes con <strong class="text-white">tablas sobre destinos y conexiones locales</strong>.</li>
+            <li><strong class="text-[#34D399]">Protocolos estándar:</strong> RIP, BGP, OSPF.</li>
+            <li>Primera línea de defensa para pasar solo tráfico autorizado.</li>
+          </ul>
+        `
+      },
+      {
+        id: 'bridge',
+        category: 'DISPOSITIVOS DE RED',
+        accent: '#34D399',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        title: 'Bridge',
+        subtitle: 'Puente de red',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 34 34" fill="none"><rect x="4" y="4" width="26" height="26" rx="5" fill="#1E293B"/><path d="M6 21.5H28" stroke="#F87171" stroke-width="2.4" stroke-linecap="round"/><path d="M11 10.5V25M23 10.5V25" stroke="#EF4444" stroke-width="2.4" stroke-linecap="round"/><path d="M6 25.5H28" stroke="#38BDF8" stroke-width="2.2"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Conectan dos o más hosts o segmentos de red juntos; almacenan y envían tramas usando <strong class="text-[#34D399]">direcciones MAC</strong> de hardware.</li>
+            <li>Dividen redes grandes en secciones más pequeñas y conectan componentes LAN con protocolos idénticos (parecidos a hubs).</li>
+          </ul>
+        `
+      },
+      {
+        id: 'gateway',
+        category: 'DISPOSITIVOS DE RED',
+        accent: '#34D399',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        title: 'Gateway',
+        subtitle: 'Puerta de enlace',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 34 34" fill="none"><rect x="10" y="5" width="14" height="25" rx="1.8" fill="#B45309" stroke="#F59E0B" stroke-width="1.3"/><rect x="12.5" y="8" width="9" height="7" rx="0.8" fill="#92400E"/><rect x="12.5" y="19" width="9" height="7" rx="0.8" fill="#92400E"/><circle cx="21" cy="17.5" r="1.3" fill="#FDE047"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Conectan dos o más redes autónomas con distintos algoritmos de enrutamiento, protocolos, topología, DNS y políticas de administración.</li>
+            <li>Realizan todas las funciones de los Routers y más (un <strong class="text-[#34D399]">Router con traducción agregada</strong> es una puerta de enlace).</li>
+          </ul>
+        `
+      },
+      {
+        id: 'modem',
+        category: 'DISPOSITIVOS DE RED',
+        accent: '#34D399',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        title: 'Módem',
+        subtitle: 'Modulador-demodulador',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 34 34" fill="none"><path d="M10.5 7.5C11.7 6.3 13.5 6.8 14.5 8.2L16 10.5C16.6 11.4 16.4 12.6 15.6 13.3L14.3 14.4C15.6 16.8 17.5 18.7 19.9 20L21 18.7C21.7 17.9 22.9 17.7 23.8 18.3L26.1 19.8C27.5 20.8 28 22.6 26.8 23.8L25.2 25.4C23.3 27.3 18.9 26.5 13.8 21.4C8.7 16.3 7.9 11.9 9.8 10L10.5 7.5Z" fill="#EC4899" stroke="#F9A8D4" stroke-width="1"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Moduladores-demoduladores que transmiten señales digitales a través de líneas telefónicas analógicas, convirtiendo señales digitales en analógicas de distintas frecuencias hacia un módem receptor.</li>
+          </ul>
+        `
+      },
+      {
+        id: 'repetidor',
+        category: 'DISPOSITIVOS DE RED',
+        accent: '#34D399',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        title: 'Repetidor',
+        subtitle: 'Amplificador de señal',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 34 34" fill="none"><rect x="4" y="4" width="26" height="26" rx="5" fill="#3B82F6"/><path d="M10 14.5V13C10 11.6 11.1 10.5 12.5 10.5H22M22 10.5L19.5 8M22 10.5L19.5 13" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 19.5V21C24 22.4 22.9 23.5 21.5 23.5H12M12 23.5L14.5 21M12 23.5L14.5 26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Dispositivo electrónico que amplifica la señal que recibe y la retransmite a mayor potencia para cubrir distancias más largas (<strong class="text-[#34D399]">más de 100 metros</strong> en cables LAN estándar).</li>
+          </ul>
+        `
+      },
+      {
+        id: 'punto_acceso',
+        category: 'DISPOSITIVOS DE RED',
+        accent: '#34D399',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        title: 'Punto de acceso',
+        subtitle: 'Access Point (AP)',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 34 34" fill="none"><path d="M10 21C14 25 20 25 24 21L21 10C15 10 10 15 10 21Z" fill="#94A3B8"/><path d="M17.5 15L22.5 10" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round"/><circle cx="23" cy="9.5" r="1.8" fill="#38BDF8"/><path d="M14 23.5L11.5 28.5H19.5L17 23.5" fill="#64748B"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Comúnmente dispositivo inalámbrico (aunque técnicamente puede ser cableado o inalámbrico) independiente con <strong class="text-[#34D399]">antena</strong>, <strong class="text-[#34D399]">transmisor</strong> y <strong class="text-[#34D399]">adaptador</strong> integrados.</li>
+          </ul>
+        `
+      },
+
+      // ==================== 3. CONCEPTOS CLAVE (3) ====================
+      {
+        id: 'que_es',
+        category: 'CONCEPTOS CLAVE',
+        accent: '#EC4899',
+        glow: 'rgba(236, 72, 153, 0.34)',
+        title: 'Qué es',
+        subtitle: 'Definición, elementos y estructura',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 36 36" fill="none"><path d="M18 5C13 5 9 9 9 14C9 17.2 10.7 20 13.2 21.5V25H22.8V21.5C25.3 20 27 17.2 27 14C27 9 23 5 18 5Z" fill="#FACC15" stroke="#FEF08A" stroke-width="1.3"/><rect x="14.2" y="25.8" width="7.6" height="2.6" rx="1.2" fill="#94A3B8"/></svg>`,
+        content: `
+          <p><strong class="text-white">Definición:</strong> conjunto de dispositivos interconectados a través de un medio que intercambian información y comparten recursos, actuando como emisor y receptor de forma alterna.</p>
+          <div class="p-3.5 rounded-2xl bg-[#EC4899]/10 border border-[#EC4899]/30 space-y-1.5">
+            <p class="text-xs font-bold uppercase tracking-wider text-[#EC4899]">Elementos:</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-200">
+              <li><strong class="text-white">Servidores:</strong> procesan el flujo de datos y centralizan el control.</li>
+              <li><strong class="text-white">Clientes:</strong> computadores no servidores que permiten el acceso a la red.</li>
+              <li><strong class="text-white">Medios de transmisión:</strong> cableado para transmitir la información.</li>
+              <li><strong class="text-white">Elementos de hardware:</strong> piezas que permiten el establecimiento físico.</li>
+              <li><strong class="text-white">Elementos de software:</strong> programas requeridos para administrar el sistema operativo.</li>
+            </ul>
+          </div>
+          <p>Estructura <strong class="text-white">cliente-servidor</strong>, necesidad de <strong class="text-white">profesionales expertos</strong>, y <strong class="text-white">dispositivos de red</strong> (hardware físico necesario para la comunicación e interacción).</p>
+        `
+      },
+      {
+        id: 'tcp_ip',
+        category: 'CONCEPTOS CLAVE',
+        accent: '#EC4899',
+        glow: 'rgba(236, 72, 153, 0.34)',
+        title: 'Funcionamiento (TCP/IP)',
+        subtitle: 'Estándares de comunicación y modelo OSI',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 36 36" fill="none"><path d="M16.2 5H19.8L20.5 8.2C21.5 8.6 22.4 9.1 23.2 9.7L26.3 8.7L28.1 11.9L25.8 14.1C26 15.1 26.2 16.2 26.2 17.3C26.2 18.4 26 19.5 25.8 20.5L28.1 22.7L26.3 25.9L23.2 24.9C22.4 25.5 21.5 26 20.5 26.4L19.8 29.6H16.2L15.5 26.4C14.5 26 13.6 25.5 12.8 24.9L9.7 25.9L7.9 22.7L10.2 20.5C10 19.5 9.8 18.4 9.8 17.3C9.8 16.2 10 15.1 10.2 14.1L7.9 11.9L9.7 8.7L12.8 9.7C13.6 9.1 14.5 8.6 15.5 8.2L16.2 5Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.3"/><circle cx="18" cy="17.3" r="4.2" fill="#1E293B" stroke="#E2E8F0" stroke-width="1.3"/></svg>`,
+        content: `
+          <p>El funcionamiento de las redes informáticas viene definido por distintos estándares; el estándar más extendido es el <strong class="text-[#EC4899]">modelo TCP/IP</strong>, que se basa en el <strong class="text-white">modelo teórico OSI</strong>.</p>
+        `
+      },
+      {
+        id: 'funciones',
+        category: 'CONCEPTOS CLAVE',
+        accent: '#EC4899',
+        glow: 'rgba(236, 72, 153, 0.34)',
+        title: 'Funciones',
+        subtitle: 'Objetivos principales de una red informática',
+        iconSvg: `<svg class="w-8 h-8" viewBox="0 0 36 36" fill="none"><circle cx="16.5" cy="19.5" r="10" fill="#F43F5E"/><circle cx="16.5" cy="19.5" r="6.5" fill="#FFFFFF"/><circle cx="16.5" cy="19.5" r="3" fill="#F43F5E"/><path d="M16.5 19.5L27.5 8.5" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li>Compartir recursos e información en la distancia asegurando <strong class="text-[#EC4899]">confiabilidad</strong> y <strong class="text-[#EC4899]">seguridad</strong>.</li>
+            <li>Garantizar <strong class="text-white">disponibilidad de la información</strong>.</li>
+            <li>Aumentar la <strong class="text-white">velocidad de transmisión de datos</strong>.</li>
+            <li>Reducir el <strong class="text-white">coste general</strong>.</li>
+          </ul>
+        `
+      }
+    ];
+
+    let currentIndex = 0;
+    const exploredSet = new Set();
+
+    function openModal(id) {
+      const idx = DOSSIER_NODES.findIndex(item => item.id === id);
+      if (idx === -1) return;
+      currentIndex = idx;
+      exploredSet.add(id);
+      document.getElementById('explored-counter').textContent = `${exploredSet.size}/${DOSSIER_NODES.length} explorados`;
+      renderModalData(DOSSIER_NODES[currentIndex], `${currentIndex + 1} / ${DOSSIER_NODES.length}`);
+
+      const modal = document.getElementById('dossier-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderModalData(item, stepText) {
+      const card = document.getElementById('modal-card');
+      const badge = document.getElementById('modal-badge');
+      const stepLabel = document.getElementById('modal-step-label');
+      const iconBox = document.getElementById('modal-icon-box');
+      const title = document.getElementById('modal-title');
+      const subtitle = document.getElementById('modal-subtitle');
+      const content = document.getElementById('modal-content');
+
+      card.style.borderColor = item.accent;
+      card.style.boxShadow = `0 0 45px ${item.glow}`;
+
+      badge.textContent = item.category;
+      badge.style.color = item.accent;
+      badge.style.borderColor = item.accent;
+      badge.style.backgroundColor = 'rgba(255, 255, 255, 0.06)';
+
+      stepLabel.textContent = stepText;
+
+      iconBox.style.borderColor = item.accent;
+      iconBox.style.boxShadow = `0 0 18px ${item.glow}`;
+      iconBox.innerHTML = item.iconSvg;
+
+      title.textContent = item.title;
+      subtitle.textContent = item.subtitle;
+      content.innerHTML = item.content;
+    }
+
+    function navigateNode(direction) {
+      currentIndex = (currentIndex + direction + DOSSIER_NODES.length) % DOSSIER_NODES.length;
+      const nextNode = DOSSIER_NODES[currentIndex];
+      exploredSet.add(nextNode.id);
+      document.getElementById('explored-counter').textContent = `${exploredSet.size}/${DOSSIER_NODES.length} explorados`;
+      renderModalData(nextNode, `${currentIndex + 1} / ${DOSSIER_NODES.length}`);
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('dossier-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleOverlayClick(e) {
+      if (e.target.id === 'dossier-modal') {
+        closeModal();
+      }
+    }
+
+    function copyForGenially() {
+      const htmlString = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const helper = document.createElement('textarea');
+      helper.value = htmlString;
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand('copy');
+        const toast = document.getElementById('genially-toast');
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 4200);
+      } catch (err) {
+        console.error('No se pudo copiar al portapapeles:', err);
+      }
+      document.body.removeChild(helper);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('dossier-modal');
+      if (modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'ArrowLeft') navigateNode(-1);
+      if (e.key === 'ArrowRight') navigateNode(1);
+    });
+  </script>
+</body>
+</html>
